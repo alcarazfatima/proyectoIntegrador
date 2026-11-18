@@ -17,7 +17,7 @@ async function inicializarBaseDeDatos() {
             password: 'fatima',
             username: 'FatuAlcaraz',
             birthDate: '2000-01-01',
-            rol: 'usuario'
+            rol: 'validador'
         });
 
         const user2 = await User.create({

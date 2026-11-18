@@ -1,8 +1,30 @@
 .collapse(id=`collapseComentarios-${post.id}`)
   .mt-3.pt-3.border-top
-    h6.fw-bold.text-dark.mb-3 
-      i.bi.bi-chat-left-text.me-2
-      | Comentarios
+
+    .d-flex.justify-content-between.align-items-center.mb-3
+      h6.fw-bold.text-dark.mb-0
+        i.bi.bi-chat-left-text.me-2
+        | Comentarios
+
+      //- Solo el dueño de la publicación puede cerrar/abrir comentarios
+      if user && user.id === post.userId
+        form(action="/comment/toggle" method="POST" class="m-0")
+          input(type="hidden" name="postId" value=post.id)
+
+          if post.allowComments
+            button.btn.btn-sm.btn-outline-secondary.rounded-pill(type="submit")
+              i.bi.bi-chat-left-dots.me-1
+              | Cerrar comentarios
+          else
+            button.btn.btn-sm.btn-outline-primary.rounded-pill(type="submit")
+              i.bi.bi-chat-left-dots.me-1
+              | Abrir comentarios
+
+    //- Mensaje cuando los comentarios están cerrados
+    if !post.allowComments
+      .alert.alert-light.border.text-center.small.mb-3
+        i.bi.bi-lock.me-1
+        | Los comentarios están cerrados para esta publicación.
 
     //- Listado de comentarios existentes
     if post.Comments && post.Comments.length > 0
@@ -12,18 +34,18 @@
             .d-flex.justify-content-between.align-items-center.mb-1
               if com.User
                 a.fw-bold.text-dark.text-decoration-none(href=`/profile/${com.User.username}`) @#{com.User.username}
-              else 
+              else
                 span.fw-bold.text-dark @anonimo
 
               .d-flex.align-items-center.gap-2
                 if com.createdAt
                   span.text-muted(style="font-size: 0.7rem;")= new Date(com.createdAt).toLocaleDateString()
-                
-                //- boton de denuncia por comentario
+
+                //- Botón de denuncia por comentario
                 if user && user.id !== com.userId
                   button.btn.btn-link.text-danger.p-0(
-                    type="button" 
-                    data-bs-toggle="modal" 
+                    type="button"
+                    data-bs-toggle="modal"
                     data-bs-target=`#modalDenunciaComment-${com.id}`
                     title="Denunciar comentario"
                   )
@@ -31,26 +53,29 @@
 
             p.mb-0.text-secondary= com.content
 
-          //- modal de denuncia(se renderiza por cada comentario)
+          //- Modal de denuncia
           if user && user.id !== com.userId
             +modalReporte('comentario', com.id, `modalDenunciaComment-${com.id}`)
+
     else
       p.text-muted.small.fst-italic.mb-3 No hay comentarios aún.
 
     //- Formulario para escribir un nuevo comentario
-    if user
+    if user && post.allowComments
       form(action="/comment" method="POST" class="mt-2")
         input(type="hidden" name="postId" value=post.id)
+
         .input-group.input-group-sm
           input.form-control(
-            type="text" 
-            name="content" 
-            placeholder="Escribe un comentario..." 
+            type="text"
+            name="content"
+            placeholder="Escribe un comentario..."
             required
           )
           button.btn.btn-primary(type="submit") Enviar
-    else
+
+    else if !user
       .bg-light.p-2.rounded.text-center
-        small.text-muted 
-          a.text-decoration-none(href="/auth/login") Inicia sesión 
+        small.text-muted
+          a.text-decoration-none(href="/auth/login") Inicia sesión
           | para dejar un comentario.
