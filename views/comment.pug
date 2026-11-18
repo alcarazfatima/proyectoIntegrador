@@ -15,9 +15,25 @@
               else 
                 span.fw-bold.text-dark @anonimo
 
-              if com.createdAt
-                span.text-muted(style="font-size: 0.7rem;")= new Date(com.createdAt).toLocaleDateString()
+              .d-flex.align-items-center.gap-2
+                if com.createdAt
+                  span.text-muted(style="font-size: 0.7rem;")= new Date(com.createdAt).toLocaleDateString()
+                
+                //- boton de denuncia por comentario
+                if user && user.id !== com.userId
+                  button.btn.btn-link.text-danger.p-0(
+                    type="button" 
+                    data-bs-toggle="modal" 
+                    data-bs-target=`#modalDenunciaComment-${com.id}`
+                    title="Denunciar comentario"
+                  )
+                    i.bi.bi-flag(style="font-size: 0.75rem;")
+
             p.mb-0.text-secondary= com.content
+
+          //- modal de denuncia(se renderiza por cada comentario)
+          if user && user.id !== com.userId
+            +modalReporte('comentario', com.id, `modalDenunciaComment-${com.id}`)
     else
       p.text-muted.small.fst-italic.mb-3 No hay comentarios aún.
 

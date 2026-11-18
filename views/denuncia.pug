@@ -1,0 +1,32 @@
+//- Mixin reutilizable para denunciar (imagen, comentario o usuario)
+mixin modalReporte(tipo, referenciaId, modalId)
+  .modal.fade(id=modalId tabindex="-1" aria-hidden="true")
+    .modal-dialog.modal-dialog-centered
+      .modal-content.bg-dark.text-white
+        .modal-header.border-secondary
+          h5.modal-title.fs-6 Denunciar #{tipo.charAt(0).toUpperCase() + tipo.slice(1)}
+          button.btn-close.btn-close-white(type="button" data-bs-dismiss="modal" aria-label="Close")
+        
+        form(action="/reportes" method="POST")
+          .modal-body
+            // Inputs ocultos dinámicos
+            input(type="hidden" name="tipo" value=tipo)
+            input(type="hidden" name="referencia_id" value=referenciaId)
+
+            .mb-3
+              label.form-label.fw-bold Motivo de la denuncia:
+              select.form-select.bg-secondary.text-white.border-0(name="motivo" required)
+                option(value="" disabled selected) Seleccioná un motivo...
+                option(value="copyright") Violación de Copyright
+                option(value="spam") Spam o contenido engañoso
+                option(value="acoso") Acoso o incitación al odio
+                option(value="contenido inapropiado") Contenido inapropiado
+                option(value="otro") Otro motivo
+
+            .mb-3
+              label.form-label Descripción (opcional):
+              textarea.form-control.bg-secondary.text-white.border-0(name="descripcion" rows="3" placeholder="Añadí más detalles sobre tu reporte...")
+
+          .modal-footer.border-secondary
+            button.btn.btn-sm.btn-outline-light(type="button" data-bs-dismiss="modal") Cancelar
+            button.btn.btn-sm.btn-danger(type="submit") Enviar Denuncia

@@ -22,8 +22,13 @@ Report.init(
         },
         estado: {
             type: DataTypes.ENUM('pendiente', 'desestimada', 'ejecutada'),
+            defaultValue: 'pendiente'
         },
         referencia_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false
+        },
+        userId: {
             type: DataTypes.INTEGER,
             allowNull: false
         }

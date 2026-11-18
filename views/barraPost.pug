@@ -1,3 +1,5 @@
+include ./denuncia.pug
+
 //- barra de interaccion(estilo Instagram)
 .d-flex.align-items-center.justify-content-between.px-3.pt-2.pb-1
   //- iconos a la izquierda
@@ -28,15 +30,27 @@
     )
       i.bi.bi-chat.fs-4
 
-  //- banderin de guardar en coleccion
-  if user
-    button.btn.btn-link.p-0.text-dark(
-      type="button" 
-      data-bs-toggle="modal" 
-      data-bs-target=`#modalGuardar-${post.id}`
-      title="Guardar en colección"
-    )
-      i.bi.bi-bookmark.fs-4
+  //- iconos a la derecha (Guardar y Denunciar)
+  .d-flex.align-items-center.gap-3
+    //- banderin de guardar en coleccion
+    if user
+      button.btn.btn-link.p-0.text-dark(
+        type="button" 
+        data-bs-toggle="modal" 
+        data-bs-target=`#modalGuardar-${post.id}`
+        title="Guardar en colección"
+      )
+        i.bi.bi-bookmark.fs-4
+
+    //-boton de denuncia(bandera)
+    if user && user.id !== post.userId
+      button.btn.btn-link.p-0.text-danger(
+        type="button" 
+        data-bs-toggle="modal" 
+        data-bs-target=`#modalDenunciaPost-${post.id}`
+        title="Denunciar publicación"
+      )
+        i.bi.bi-flag.fs-5
 
 //- modal desplegable para elegir o crear coleccion
 if user
@@ -77,3 +91,6 @@ if user
               )
               button.btn.btn-dark.rounded-end-3(type="submit")
                 i.bi.bi-plus-lg
+
+if user && user.id !== post.userId
+  +modalReporte('imagen', post.id, `modalDenunciaPost-${post.id}`)

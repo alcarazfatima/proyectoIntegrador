@@ -2,6 +2,7 @@ extends layout.pug
 
 block content
   include navbar.pug
+  include denuncia.pug
 
   .container.my-5
     
@@ -32,21 +33,35 @@ block content
                         span.position-absolute.top-0.start-100.translate-middle.badge.rounded-pill.bg-danger(style="font-size: 0.65rem;")
                           | #{mensajesSinLeer > 99 ? '99+' : mensajesSinLeer}
                 
-                //- BOTON DE SEGUIMIENTO 
+                //- BOTÓN DE SEGUIMIENTO Y DENUNCIA DE USUARIO
                 if !esMiPerfil && user
-                  .mt-2
+                  .mt-2.d-flex.align-items-center.gap-2.justify-content-center.justify-content-sm-start
                     if yaLoSigo
-                      form(action="/follow/dejarDeSeguir" method="POST")
+                      form(action="/follow/dejarDeSeguir" method="POST" class="m-0")
                         input(type="hidden" name="followingId" value=perfilUser.id)
                         button.btn.btn-sm.btn-outline-danger.fw-bold.px-3(type="submit" style="border-radius: 20px;")
                           i.bi.bi-person-dash-fill.me-1
                           | Dejar de seguir
                     else
-                      form(action="/follow"  method="POST")
+                      form(action="/follow" method="POST" class="m-0")
                         input(type="hidden" name="followingId" value=perfilUser.id)
                         button.btn.btn-sm.btn-warning.text-dark.fw-bold.px-3(type="submit" style="border-radius: 20px;")
                           i.bi.bi-person-plus-fill.me-1
                           | Seguir
+
+                    //- Botón para denunciar al usuario
+                    button.btn.btn-sm.btn-outline-danger.fw-bold.px-3(
+                      type="button" 
+                      data-bs-toggle="modal" 
+                      data-bs-target=`#modalDenunciaUser-${perfilUser.id}`
+                      style="border-radius: 20px;"
+                      title="Denunciar usuario"
+                    )
+                      i.bi.bi-flag-fill.me-1
+                      | Denunciar
+
+                    //- Modal de Denuncia de Perfil
+                    +modalReporte('usuario', perfilUser.id, `modalDenunciaUser-${perfilUser.id}`)
 
             //- Sección Derecha: Contadores Estadísticos alineados
             .d-flex.gap-4.bg-secondary.bg-opacity-25.px-4.py-2.rounded-pill

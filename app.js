@@ -11,6 +11,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import collectionsRoutes from './routes/collectionsRoutes.js';
 import interestRoutes from './routes/interestRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
 import sequelize from './models/config.js';
 import { Post, User, Image, Notification } from './models/sync.js';
 import './models/sync.js';
@@ -56,7 +57,9 @@ app.use('/', notificationRoutes);
 app.use('/', ratingRoutes);
 app.use('/', collectionsRoutes);
 app.use('/', interestRoutes);
+app.use('/', reportRoutes);
 app.use('/mensajes', messageRoutes);
+
 
 //CONEXION BD
 sequelize.sync({ alter: true })
