@@ -3,6 +3,25 @@ import { Report, User } from '../models/sync.js';
 
 const CANTIDAD_MINIMA_DENUNCIAS = 4;
 
+async function obtenerDenunciasValidasDePerfil(perfilId) {
+    const denuncias = await Report.findAll({
+        where: {
+            tipo: 'usuario',
+            referencia_id: perfilId,
+            estado: 'pendiente'
+        }
+    });
+
+    const denunciantes = new Set(
+        denuncias.map(denuncia => denuncia.userId)
+    );
+
+    return {
+        denuncias,
+        cantidadDenunciantes: denunciantes.size
+    };
+}
+
 function esValidador(req, res) {
     if (!req.session?.user) {
         res.redirect('/auth/login');
@@ -149,7 +168,6 @@ export const getPerfilesDenunciados = async (req, res) => {
     }
 };
 
-// El validador da de baja el perfil.
 export const postDarDeBajaPerfil = async (req, res) => {
     try {
         if (!esValidador(req, res)) return;
@@ -163,6 +181,16 @@ export const postDarDeBajaPerfil = async (req, res) => {
         const perfil = await User.findByPk(perfilId);
 
         if (!perfil || !perfil.activo) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        const {
+            cantidadDenunciantes
+        } = await obtenerDenunciasValidasDePerfil(perfilId);
+
+        // El validador solo puede actuar si se alcanzaron
+        // 4 denuncias de usuarios diferentes.
+        if (cantidadDenunciantes < CANTIDAD_MINIMA_DENUNCIAS) {
             return res.redirect('/validador/perfiles');
         }
 
@@ -196,6 +224,22 @@ export const postDesestimarDenunciasPerfil = async (req, res) => {
         const perfilId = Number(req.body.perfilId);
 
         if (!Number.isInteger(perfilId) || perfilId <= 0) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        const perfil = await User.findByPk(perfilId);
+
+        if (!perfil || !perfil.activo) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        const {
+            cantidadDenunciantes
+        } = await obtenerDenunciasValidasDePerfil(perfilId);
+
+        // El validador solo puede desestimar cuando
+        // existen al menos 4 denunciantes diferentes.
+        if (cantidadDenunciantes < CANTIDAD_MINIMA_DENUNCIAS) {
             return res.redirect('/validador/perfiles');
         }
 

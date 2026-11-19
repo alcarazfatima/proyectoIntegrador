@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 
 export const registerUser = async (req, res) => {
     try {
-        const { firstName, lastName, email, birthDate, username, rol, password, confirmPassword } = req.body;
+        const { firstName, lastName, email, birthDate, username, password, confirmPassword } = req.body;
         if (password !== confirmPassword) {
             return res.render('auth/signup', { error: 'Las contraseñas no coinciden' });
         }
@@ -14,7 +14,7 @@ export const registerUser = async (req, res) => {
                 lastName,
                 email,
                 birthDate,
-                rol,
+                rol: 'usuario',
                 password,
                 username
             }
