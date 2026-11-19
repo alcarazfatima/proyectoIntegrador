@@ -25,7 +25,8 @@ export const getBuscarPublicaciones = async (req, res) => {
                 {
                     model: User,
                     attributes: ['id', 'username'],
-                    required: false
+                    where: { activo: true },
+                    required: true
                 },
                 {
                     model: Image,

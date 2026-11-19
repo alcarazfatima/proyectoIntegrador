@@ -66,7 +66,8 @@ export const getHome = async (req, res) => {
             listaIncludes.push({
                 model: User,
                 attributes: ['id', 'username', 'firstName', 'lastName'],
-                required: false
+                where: { activo: true },
+                required: true
             });
         }
 

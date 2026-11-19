@@ -37,6 +37,12 @@ export const loginUser = async (req, res) => {
         if (usuarioEncontrado) {
             const match = await bcrypt.compare(password, usuarioEncontrado.password);
             if (match) {
+
+                if (!usuarioEncontrado.activo) {
+                    return res.render('auth/login', {
+                        error: 'Esta cuenta fue dada de baja y no puede iniciar sesión.'
+                    });
+                }
                 // Se crea la session para recordar quién es en toda la app
                 req.session.user = {
                     id: usuarioEncontrado.id,

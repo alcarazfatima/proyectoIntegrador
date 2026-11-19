@@ -1,19 +1,64 @@
-import { Report } from '../models/sync.js';
+
+import { Report, User } from '../models/sync.js';
+
+const CANTIDAD_MINIMA_DENUNCIAS = 4;
+
+function esValidador(req, res) {
+    if (!req.session?.user) {
+        res.redirect('/auth/login');
+        return false;
+    }
+
+    if (req.session.user.rol !== 'validador') {
+        res.status(403).send('No tenés permiso para acceder a esta sección');
+        return false;
+    }
+
+    return true;
+}
 
 export const postCrearReporte = async (req, res) => {
     try {
-        if (!req.session || !req.session.user) {
+        if (!req.session?.user) {
             return res.redirect('/auth/login');
         }
 
         const { tipo, motivo, descripcion, referencia_id } = req.body;
         const userId = req.session.user.id;
-
         const backUrl = req.get('Referer') || '/';
 
-        //validar que tenga los campos obligatorios
         if (!tipo || !motivo || !referencia_id) {
             return res.redirect(backUrl);
+        }
+
+        // Validaciones adicionales para denuncias de perfiles.
+        if (tipo === 'usuario') {
+            const perfilId = Number(referencia_id);
+
+            if (!Number.isInteger(perfilId) || perfilId <= 0 || perfilId === userId) {
+                return res.redirect(backUrl);
+            }
+
+            const perfil = await User.findByPk(perfilId);
+
+            if (!perfil || !perfil.activo) {
+                return res.redirect(backUrl);
+            }
+
+            // Evita que una misma persona acumule varias denuncias
+            // pendientes contra el mismo perfil.
+            const denunciaExistente = await Report.findOne({
+                where: {
+                    tipo: 'usuario',
+                    referencia_id: perfilId,
+                    userId,
+                    estado: 'pendiente'
+                }
+            });
+
+            if (denunciaExistente) {
+                return res.redirect(backUrl);
+            }
         }
 
         await Report.create({
@@ -26,8 +71,149 @@ export const postCrearReporte = async (req, res) => {
         });
 
         res.redirect(backUrl);
+
     } catch (error) {
         console.error('Error al procesar la denuncia', error);
-        res.status(500).send('Error en elservidor al enviar la denuncia' + error.message);
+        res.status(500).send('Error en el servidor al enviar la denuncia');
     }
-}
+};
+
+// Panel de perfiles denunciados para el validador.
+export const getPerfilesDenunciados = async (req, res) => {
+    try {
+        if (!esValidador(req, res)) return;
+
+        const denuncias = await Report.findAll({
+            where: {
+                tipo: 'usuario',
+                estado: 'pendiente'
+            },
+            include: [{
+                model: User,
+                as: 'denunciante',
+                attributes: ['id', 'username', 'firstName', 'lastName']
+            }],
+            order: [['createdAt', 'ASC']]
+        });
+
+        // Agrupamos las denuncias por perfil denunciado.
+        const grupos = new Map();
+
+        for (const denuncia of denuncias) {
+            const perfilId = Number(denuncia.referencia_id);
+
+            if (!grupos.has(perfilId)) {
+                grupos.set(perfilId, {
+                    perfilId,
+                    denuncias: [],
+                    denunciantes: new Set()
+                });
+            }
+
+            const grupo = grupos.get(perfilId);
+            grupo.denuncias.push(denuncia);
+            grupo.denunciantes.add(denuncia.userId);
+        }
+
+        const perfilesDenunciados = [];
+
+        for (const grupo of grupos.values()) {
+            // Deben ser al menos 4 personas diferentes.
+            if (grupo.denunciantes.size < CANTIDAD_MINIMA_DENUNCIAS) {
+                continue;
+            }
+
+            const perfil = await User.findByPk(grupo.perfilId, {
+                attributes: ['id', 'username', 'firstName', 'lastName', 'email', 'activo']
+            });
+
+            if (!perfil || !perfil.activo) {
+                continue;
+            }
+
+            perfilesDenunciados.push({
+                perfil,
+                cantidadDenuncias: grupo.denunciantes.size,
+                denuncias: grupo.denuncias
+            });
+        }
+
+        res.render('validadorPerfiles', {
+            user: req.session.user,
+            perfilesDenunciados
+        });
+
+    } catch (error) {
+        console.error('Error al cargar perfiles denunciados:', error);
+        res.status(500).send('Error al cargar el panel de moderación');
+    }
+};
+
+// El validador da de baja el perfil.
+export const postDarDeBajaPerfil = async (req, res) => {
+    try {
+        if (!esValidador(req, res)) return;
+
+        const perfilId = Number(req.body.perfilId);
+
+        if (!Number.isInteger(perfilId) || perfilId <= 0) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        const perfil = await User.findByPk(perfilId);
+
+        if (!perfil || !perfil.activo) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        perfil.activo = false;
+        await perfil.save();
+
+        await Report.update(
+            { estado: 'ejecutada' },
+            {
+                where: {
+                    tipo: 'usuario',
+                    referencia_id: perfilId,
+                    estado: 'pendiente'
+                }
+            }
+        );
+
+        res.redirect('/validador/perfiles');
+
+    } catch (error) {
+        console.error('Error al dar de baja el perfil:', error);
+        res.status(500).send('Error al dar de baja el perfil');
+    }
+};
+
+// El validador desestima las denuncias y mantiene activa la cuenta.
+export const postDesestimarDenunciasPerfil = async (req, res) => {
+    try {
+        if (!esValidador(req, res)) return;
+
+        const perfilId = Number(req.body.perfilId);
+
+        if (!Number.isInteger(perfilId) || perfilId <= 0) {
+            return res.redirect('/validador/perfiles');
+        }
+
+        await Report.update(
+            { estado: 'desestimada' },
+            {
+                where: {
+                    tipo: 'usuario',
+                    referencia_id: perfilId,
+                    estado: 'pendiente'
+                }
+            }
+        );
+
+        res.redirect('/validador/perfiles');
+
+    } catch (error) {
+        console.error('Error al desestimar denuncias:', error);
+        res.status(500).send('Error al desestimar las denuncias');
+    }
+};

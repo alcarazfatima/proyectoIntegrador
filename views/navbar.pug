@@ -6,8 +6,6 @@ nav.navbar.navbar-dark.bg-dark.sticky-top.shadow-sm
     
     if user
       .d-flex.align-items-center.gap-2
-        //- botones para user registrado
-        
         //- LUPITA PARA USUARIO REGISTRADO
         a.btn.btn-outline-warning.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2(href="/search" title="Buscar publicaciones" style="width: 42px; height: 42px;")
           i.bi.bi-search.fs-5
@@ -19,6 +17,12 @@ nav.navbar.navbar-dark.bg-dark.sticky-top.shadow-sm
             span.position-absolute.top-0.start-100.translate-middle.badge.rounded-pill.bg-danger(style="font-size: 0.65rem;")
               | #{notiNoLeida > 99 ? '99+' : notiNoLeida}
               span.visually-hidden Notificaciones no leídas
+
+        if user.rol === 'validador'
+          a.btn.btn-outline-info.fw-semibold.d-flex.align-items-center.px-3.py-2(href="/validador/perfiles")
+            i.bi.bi-shield-check.me-2
+            | Moderación    
+              
         a.btn.btn-outline-warning.fw-semibold.d-flex.align-items-center.px-3.py-2(href=`/profile/${user.username}`)
           i.bi.bi-person-circle.me-2
           | Mi Perfil

@@ -41,6 +41,11 @@ User.init(
         rol: {
             type: DataTypes.ENUM('usuario', 'validador'),
             defaultValue: 'usuario'
+        },
+        activo: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: true
         }
     },
     {

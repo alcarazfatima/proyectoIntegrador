@@ -52,6 +52,10 @@ export const getPerfilusuario = async (req, res) => {
             return alertaYVolver(res, req, 404, 'Usuario no encontrado');
         }
 
+        if (!userInstance.activo) {
+            return res.status(404).send('Este perfil ya no está disponible.');
+        }
+
         const perfilId = userInstance.id;
         const cantidadSeguidos = await Follow.count({ where: { followerId: perfilId } });
         const cantidadSeguidores = await Follow.count({ where: { followingId: perfilId } });

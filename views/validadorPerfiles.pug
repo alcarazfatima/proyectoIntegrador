@@ -1,0 +1,88 @@
+
+extends layout.pug
+
+block metadata
+    title Moderación de perfiles - Fotaza
+
+block content
+    include navbar.pug
+
+    .container.my-5
+        .d-flex.flex-wrap.justify-content-between.align-items-center.mb-4
+            div
+                h2.fw-bold.text-white
+                    i.bi.bi-shield-check.text-warning.me-2
+                    | Moderación de perfiles
+                p.text-white-50.mb-0
+                    | Perfiles con 4 o más denuncias pendientes de personas diferentes.
+
+            a.btn.btn-outline-warning(href="/home")
+                i.bi.bi-arrow-left.me-2
+                | Volver
+
+        if perfilesDenunciados.length === 0
+            .alert.alert-success
+                i.bi.bi-check-circle.me-2
+                | No hay perfiles que hayan alcanzado el mínimo de denuncias para revisión.
+
+        else
+            each caso in perfilesDenunciados
+                .card.bg-dark.text-white.border-secondary.shadow-sm.mb-4
+                    .card-body.p-4
+                        .d-flex.flex-wrap.justify-content-between.align-items-start.gap-3
+                            div
+                                h4.fw-bold.mb-1 @#{caso.perfil.username}
+                                p.text-white-50.mb-1
+                                    | #{caso.perfil.firstName} #{caso.perfil.lastName}
+                                span.badge.bg-danger
+                                    | #{caso.cantidadDenuncias} denunciantes diferentes
+
+                            a.btn.btn-sm.btn-outline-warning(
+                                href=`/profile/${caso.perfil.username}`
+                                target="_blank"
+                            )
+                                i.bi.bi-person.me-1
+                                | Ver perfil
+
+                        hr.border-secondary
+
+                        h6.fw-bold Denuncias recibidas
+
+                        each denuncia in caso.denuncias
+                            .border.border-secondary.rounded.p-3.mb-2
+                                .d-flex.justify-content-between.flex-wrap.gap-2
+                                    strong
+                                        | #{denuncia.denunciante ? '@' + denuncia.denunciante.username : 'Usuario'}
+                                    small.text-white-50
+                                        | #{new Date(denuncia.createdAt).toLocaleString('es-AR')}
+
+                                p.mb-1
+                                    strong Motivo:
+                                    |  #{denuncia.motivo}
+
+                                if denuncia.descripcion
+                                    p.text-white-50.small.mb-0
+                                        | #{denuncia.descripcion}
+
+                        hr.border-secondary
+
+                        .d-flex.flex-wrap.gap-2
+                            form(
+                                action="/validador/perfiles/dar-de-baja"
+                                method="POST"
+                                onsubmit="return confirm('¿Seguro que querés dar de baja este perfil? La cuenta no podrá volver a iniciar sesión.');"
+                            )
+                                input(type="hidden" name="perfilId" value=caso.perfil.id)
+                                button.btn.btn-danger(type="submit")
+                                    i.bi.bi-person-x-fill.me-2
+                                    | Dar de baja perfil
+
+                            form(
+                                action="/validador/perfiles/desestimar"
+                                method="POST"
+                                onsubmit="return confirm('¿Desestimar todas las denuncias pendientes de este perfil?');"
+                            )
+                                input(type="hidden" name="perfilId" value=caso.perfil.id)
+                                button.btn.btn-outline-success(type="submit")
+                                    i.bi.bi-check-circle.me-2
+                                    | Desestimar denuncias
