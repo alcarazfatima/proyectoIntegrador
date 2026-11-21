@@ -1,0 +1,113 @@
+
+extends layout.pug
+
+block content
+  .container.my-5
+    .row.justify-content-center
+      .col-md-8.col-lg-6
+        .card.shadow-sm.border-0.p-3
+          h2.fw-bold.text-dark.mb-4.text-center Editar Publicación
+
+          form(
+            action=`/posts/${post.id}/editar`
+            method="POST"
+            enctype="multipart/form-data"
+          )
+            .mb-3
+              label.form-label.fw-semibold(for="title") Título
+              input#title.form-control(
+                type="text"
+                name="title"
+                value=post.title
+                required
+              )
+
+            .mb-3
+              label.form-label.fw-semibold(for="description") Descripción
+              textarea#description.form-control(
+                name="description"
+                rows="3"
+              )= post.description || ''
+
+            .mb-3
+              label.form-label.fw-semibold Etiquetas
+              input#tags.form-control(
+                type="text"
+                name="tags"
+                value=etiquetas
+              )
+              .form-text Separá las etiquetas con comas.
+
+            hr
+
+            h5.fw-bold Imágenes actuales
+            p.text-muted.small Podés desmarcar las que quieras quitar.
+
+            .d-flex.flex-wrap.gap-3.mb-3
+              each imagen in imagenes
+                .border.rounded.p-2.text-center
+                  img(
+                    src=imagen.srcBase64
+                    style="width:110px;height:110px;object-fit:cover"
+                    class="rounded"
+                  )
+                  .form-check.mt-2
+                    input.form-check-input(
+                      type="checkbox"
+                      name="imagenesConservar"
+                      value=imagen.id
+                      checked
+                    )
+                    label.form-check-label Conservar
+
+            hr
+
+            .mb-3
+              label.form-label.fw-semibold(for="licencia") Licencia para nuevas imágenes
+              select#licencia.form-select(name="licencia")
+                option(value="sinCopyright") Sin Copyright
+                option(value="copyright") Con Copyright
+
+            .mb-3
+              label.form-label.fw-semibold(for="imagenes") Agregar imágenes
+              input#imagenes.form-control(
+                type="file"
+                name="imagenes"
+                accept="image/*"
+                multiple
+              )
+              .form-text Máximo 5 imágenes en total y 5 MB por archivo.
+
+            #preview-container.d-flex.flex-wrap.gap-2.mt-2
+
+            .d-grid.gap-2.mt-4
+              button.btn.btn-warning.btn-lg.fw-bold(type="submit")
+                | Guardar cambios
+              a.btn.btn-link.text-muted(href="/home") Cancelar
+
+  script.
+    const input = document.getElementById('imagenes');
+    const preview = document.getElementById('preview-container');
+
+    input.addEventListener('change', function() {
+      preview.innerHTML = '';
+
+      Array.from(this.files).forEach(archivo => {
+        if (!archivo.type.startsWith('image/')) return;
+
+        const lector = new FileReader();
+
+        lector.onload = function(evento) {
+          const img = document.createElement('img');
+          img.src = evento.target.result;
+          img.className = 'img-thumbnail rounded';
+          img.style.width = '80px';
+          img.style.height = '80px';
+          img.style.objectFit = 'cover';
+
+          preview.appendChild(img);
+        };
+
+        lector.readAsDataURL(archivo);
+      });
+    });

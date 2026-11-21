@@ -1,3 +1,4 @@
+
 extends layout.pug
 
 block content
@@ -116,26 +117,30 @@ block content
 
                   include barraPost.pug  
 
-                  //- Datos de la publicacion
+                  //- Datos de la publicación
                   .card-body.p-3
-                    .d-flex.justify-content-between.align-items-start
-                      div
-                        h5.card-title.fw-bold.text-dark.mb-1 #{post.title}
-                        p.card-text.text-muted.small.mb-0 #{post.description}
+                    //- Primera fila: título y estrellas
+                    .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2
+                      .flex-grow-1(style="min-width: 200px;")
+                        h5.card-title.fw-bold.text-dark.mb-1= post.title
 
-                        //- seccion de etiquetas
-                        if post.Tags && post.Tags.length > 0
-                          .mt-2.d-flex.flex-wrap.gap-1
-                            each tag in post.Tags
-                              span.badge.rounded-pill.bg-light.text-dark.border.shadow-sm.px-2.py-1(style="font-size: 0.75rem;")
-                                | ##{tag.name}
-                      
-                      //- seccio de estrellas
+                      //- Estrellas de valoración
                       if post.Images && post.Images.length > 0
-                        - let image = post.Images[0] 
-                        .text-end
+                        - let image = post.Images[0]
+                        .flex-shrink-0
                           include ratingStars.pug
 
+                    //- Descripción debajo del título
+                    if post.description
+                      p.card-text.text-muted.small.mb-0.mt-2= post.description
+
+                    //- Sección de etiquetas
+                    if post.Tags && post.Tags.length > 0
+                      .mt-2.d-flex.flex-wrap.gap-1
+                        each tag in post.Tags
+                          span.badge.rounded-pill.bg-light.text-dark.border.shadow-sm.px-2.py-1(style="font-size: 0.75rem;")
+                            | ##{tag.name}
+                      
                   //- Insignia de tipo de licencia
                   .card-footer.bg-transparent.border-0.p-3.pt-0
                     if post.Images && post.Images[0]

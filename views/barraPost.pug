@@ -1,96 +1,147 @@
+
 include ./denuncia.pug
 
-//- barra de interaccion(estilo Instagram)
+//- Barra de interacción
 .d-flex.align-items-center.justify-content-between.px-3.pt-2.pb-1
-  //- iconos a la izquierda
+
+  //- Iconos de la izquierda
   .d-flex.align-items-center.gap-3
 
-    //- boton "ME INTERESA" (corazon)
+    //- Editar publicación: solamente el autor
+    if user && user.id === post.userId
+      a.btn.btn-link.p-0.text-dark(
+        href=`/posts/${post.id}/editar`
+        title="Editar publicación"
+      )
+        i.bi.bi-pencil-square.fs-5
+
+    //- Me interesa: solamente otros usuarios
     if user && user.id !== post.userId
-      form(action="/me-interesa" method="POST" id=`form-interes-${post.id}` class="m-0 p-0")
+      form(
+        action="/me-interesa"
+        method="POST"
+        id=`form-interes-${post.id}`
+        class="m-0 p-0"
+      )
         input(type="hidden" name="postId" value=post.id)
 
         if post.meInteresa
-          button.btn.btn-link.p-0.text-danger(type="submit" title="Ya mostraste interés en esta foto")
+          button.btn.btn-link.p-0.text-danger(
+            type="submit"
+            title="Ya mostraste interés en esta foto"
+          )
             i.bi.bi-heart-fill.fs-4
         else
-          button.btn.btn-link.p-0.text-dark(type="submit" title="Me interesa adquirir esta foto")
+          button.btn.btn-link.p-0.text-dark(
+            type="submit"
+            title="Me interesa adquirir esta foto"
+          )
             i.bi.bi-heart.fs-4
+
     else if !user
-      a.btn.btn-link.p-0.text-dark(href="/auth/login" title="Iniciá sesión para mostrar interés")
+      a.btn.btn-link.p-0.text-dark(
+        href="/auth/login"
+        title="Iniciá sesión para mostrar interés"
+      )
         i.bi.bi-heart.fs-4
 
-    //- boton para ocultar/mostrar comentarios
+    //- Mostrar u ocultar comentarios
     button.btn.btn-link.p-0.text-dark(
-      type="button" 
-      data-bs-toggle="collapse" 
-      data-bs-target=`#collapseComentarios-${post.id}` 
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target=`#collapseComentarios-${post.id}`
       aria-expanded="false"
       title="Ver / Ocultar comentarios"
     )
       i.bi.bi-chat.fs-4
 
-  //- iconos a la derecha (Guardar y Denunciar)
+  //- Iconos de la derecha
   .d-flex.align-items-center.gap-3
-    //- banderin de guardar en coleccion
+
+    //- Guardar en colección
     if user
       button.btn.btn-link.p-0.text-dark(
-        type="button" 
-        data-bs-toggle="modal" 
+        type="button"
+        data-bs-toggle="modal"
         data-bs-target=`#modalGuardar-${post.id}`
         title="Guardar en colección"
       )
         i.bi.bi-bookmark.fs-4
 
-    //-boton de denuncia(bandera)
+    //- Denunciar publicación
     if user && user.id !== post.userId
       button.btn.btn-link.p-0.text-danger(
-        type="button" 
-        data-bs-toggle="modal" 
+        type="button"
+        data-bs-toggle="modal"
         data-bs-target=`#modalDenunciaPost-${post.id}`
         title="Denunciar publicación"
       )
         i.bi.bi-flag.fs-5
 
-//- modal desplegable para elegir o crear coleccion
+//- Modal para guardar en colección
 if user
-  .modal.fade(id=`modalGuardar-${post.id}` tabindex="-1" aria-hidden="true")
+  .modal.fade(
+    id=`modalGuardar-${post.id}`
+    tabindex="-1"
+    aria-hidden="true"
+  )
     .modal-dialog.modal-dialog-centered.modal-sm
       .modal-content.border-0.shadow.rounded-4
+
         .modal-header.border-bottom-0.pb-0
           h6.modal-title.fw-bold.text-center.w-100 Guardar en...
-          button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+          button.btn-close(
+            type="button"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          )
 
         .modal-body.p-3
-          //- guardar en coleccion existente
+
+          //- Guardar en una colección existente
           if misColecciones && misColecciones.length > 0
-            form(action="/collections/guardar-post" method="POST")
+            form(
+              action="/collections/guardar-post"
+              method="POST"
+            )
               input(type="hidden" name="postId" value=post.id)
-              
+
               .mb-3
-                select.form-select.form-select-sm.rounded-3(name="collectionId" required)
+                select.form-select.form-select-sm.rounded-3(
+                  name="collectionId"
+                  required
+                )
                   each col in misColecciones
                     option(value=col.id)= col.nombre
-              
-              button.btn.btn-primary.btn-sm.w-100.rounded-pill.fw-semibold(type="submit")
+
+              button.btn.btn-primary.btn-sm.w-100.rounded-pill.fw-semibold(
+                type="submit"
+              )
                 | Guardar en esta colección
 
             hr.my-3.text-muted
 
-          //- crear una nueva coleccion en el momento
-          form(action="/collections/crear-y-guardar" method="POST")
+          //- Crear una nueva colección
+          form(
+            action="/collections/crear-y-guardar"
+            method="POST"
+          )
             input(type="hidden" name="postId" value=post.id)
-            small.text-muted.fw-semibold.d-block.mb-2 Crear nueva colección:
-            
+
+            small.text-muted.fw-semibold.d-block.mb-2
+              | Crear nueva colección:
+
             .input-group.input-group-sm.mb-2
               input.form-control.rounded-start-3(
-                type="text" 
-                name="nombre" 
-                placeholder="Ej. Favoritos" 
+                type="text"
+                name="nombre"
+                placeholder="Ej. Favoritos"
                 required
               )
+
               button.btn.btn-dark.rounded-end-3(type="submit")
                 i.bi.bi-plus-lg
 
+//- Modal de denuncia
 if user && user.id !== post.userId
   +modalReporte('imagen', post.id, `modalDenunciaPost-${post.id}`)

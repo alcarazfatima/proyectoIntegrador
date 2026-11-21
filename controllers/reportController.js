@@ -1,5 +1,6 @@
 
-import { Report, User } from '../models/sync.js';
+import { Report, User, Post, Image } from '../models/sync.js';
+import { crearNotificacion } from './notificationController.js';
 
 const CANTIDAD_MINIMA_DENUNCIAS = 4;
 
@@ -19,6 +20,42 @@ async function obtenerDenunciasValidasDePerfil(perfilId) {
     return {
         denuncias,
         cantidadDenunciantes: denunciantes.size
+    };
+}
+
+async function obtenerDenunciasValidasDePublicacion(postId) {
+
+    const denuncias = await Report.findAll({
+        where: {
+            tipo: 'imagen',
+            referencia_id: postId,
+            estado: 'pendiente'
+        },
+        include: [{
+            model: User,
+            as: 'denunciante',
+            attributes: [
+                'id',
+                'username',
+                'firstName',
+                'lastName'
+            ]
+        }],
+        order: [
+            ['createdAt', 'ASC']
+        ]
+    });
+
+    const denunciantes = new Set(
+        denuncias.map(
+            denuncia => denuncia.userId
+        )
+    );
+
+    return {
+        denuncias,
+        cantidadDenunciantes:
+            denunciantes.size
     };
 }
 
@@ -80,15 +117,87 @@ export const postCrearReporte = async (req, res) => {
             }
         }
 
+        if (tipo === 'imagen') {
+
+            const postId =
+                Number(referencia_id);
+
+            if (!Number.isInteger(postId) || postId <= 0) {
+                return res.redirect(backUrl);
+            }
+
+            const post = await Post.findByPk(postId);
+
+            if (!post ||post.status !== 'active') {
+                return res.redirect(
+                    backUrl
+                );
+            }
+
+            // El autor no puede denunciar su propio post
+            if (post.userId === userId) {
+                return res.redirect(backUrl);
+            }
+
+            // Una persona no puede acumular varias denuncias pendientes sobre la misma publicaicon 
+            const denunciaExistente =
+                await Report.findOne({
+                    where: {
+                        tipo: 'imagen',
+                        referencia_id:
+                            postId,
+                        userId,
+                        estado: 'pendiente'
+                    }
+                });
+
+            if (denunciaExistente) {
+                return res.redirect(backUrl);
+            }
+        }
+
         await Report.create({
             tipo,
             motivo,
-            descripcion: descripcion ? descripcion.trim() : null,
+            descripcion:
+                descripcion
+                    ? descripcion.trim()
+                    : null,
             referencia_id,
             userId,
             estado: 'pendiente'
         });
 
+        if (tipo === 'imagen') {
+            const post = await Post.findByPk(Number(referencia_id));
+        
+            if (post) {
+                const denunciasPendientes = await Report.findAll({
+                    where: {
+                        tipo: 'imagen',
+                        referencia_id: Number(referencia_id),
+                        estado: 'pendiente'
+                    }
+                });
+        
+                const cantidadDenunciantes = new Set(
+                    denunciasPendientes.map(denuncia => denuncia.userId)
+                ).size;
+        
+                if (
+                    cantidadDenunciantes === 1 ||
+                    cantidadDenunciantes === CANTIDAD_MINIMA_DENUNCIAS
+                ) {
+                    await crearNotificacion({
+                        receptorId: post.userId,
+                        actorId: userId,
+                        tipo: 'denuncia',
+                        referenciaId: post.id
+                    });
+                }
+            }
+        }
+        
         res.redirect(backUrl);
 
     } catch (error) {
@@ -261,3 +370,243 @@ export const postDesestimarDenunciasPerfil = async (req, res) => {
         res.status(500).send('Error al desestimar las denuncias');
     }
 };
+export const getPublicacionesDenunciadas = async (req, res) => {
+    try {
+
+            if (!esValidador(req, res)) {
+                return;
+            }
+
+            const denuncias =
+                await Report.findAll({
+                    where: {
+                        tipo: 'imagen',
+                        estado: 'pendiente'
+                    },
+                    include: [{
+                        model: User,
+                        as: 'denunciante',
+                        attributes: [
+                            'id',
+                            'username',
+                            'firstName',
+                            'lastName'
+                        ]
+                    }],
+                    order: [
+                        ['createdAt', 'ASC']
+                    ]
+                });
+
+            const grupos = new Map();
+
+            for (const denuncia of denuncias) {
+                const postId = Number(denuncia.referencia_id);
+
+                if (!grupos.has(postId)) {
+                    grupos.set(
+                        postId,
+                        {
+                            postId,
+                            denuncias: [],
+                            denunciantes:
+                                new Set()
+                        }
+                    );
+                }
+
+                const grupo = grupos.get(postId);
+
+                grupo.denuncias.push(denuncia);
+
+                grupo.denunciantes.add(denuncia.userId);
+            }
+
+            const publicacionesDenunciadas =[];
+
+            for (const grupo of grupos.values()) {
+                if (grupo.denunciantes.size < CANTIDAD_MINIMA_DENUNCIAS) {
+                    continue;
+                }
+
+                const post = await Post.findByPk(
+                        grupo.postId,
+                        {
+                            include: [
+                                {
+                                    model: User,
+                                    attributes: [
+                                        'id',
+                                        'username',
+                                        'firstName',
+                                        'lastName'
+                                    ]
+                                },
+                                {
+                                    model: Image
+                                }
+                            ]
+                        }
+                    );
+
+                if (!post || post.status !== 'active') {
+                    continue;
+                }
+
+                const imagenPrincipal =
+                    post.Images &&
+                    post.Images.length > 0
+                        ? post.Images[0]
+                        : null;
+
+                if (imagenPrincipal) {
+                    imagenPrincipal.srcBase64 =
+                        `data:image/${imagenPrincipal.extension};base64,${imagenPrincipal.data.toString('base64')}`;
+                }
+
+                publicacionesDenunciadas.push({
+                    post,
+                    imagenPrincipal,
+                    cantidadDenuncias:
+                        grupo.denunciantes.size,
+                    denuncias:
+                        grupo.denuncias
+                });
+            }
+
+            res.render('validadorPublicaciones',
+                {
+                    user:
+                        req.session.user,
+                    publicacionesDenunciadas
+                }
+            );
+
+        } catch (error) {
+            console.error('Error al cargar publicaciones denunciadas:',error);
+            res.status(500).send('Error al cargar el panel de publicaciones');
+        }
+    };
+
+export const postDarDeBajaPublicacion = async (req, res) => {
+        try {
+            if (!esValidador(req, res)) {
+                return;
+            }
+
+            const postId =
+                Number(
+                    req.body.postId
+                );
+
+            if (!Number.isInteger(postId) || postId <= 0) {
+                return res.redirect(
+                    '/validador/publicaciones'
+                );
+            }
+
+            const post =await Post.findByPk(postId);
+
+            if (!post || post.status !== 'active') {
+                return res.redirect('/validador/publicaciones');
+            }
+
+            const {cantidadDenunciantes} = await obtenerDenunciasValidasDePublicacion(postId);
+
+            if (cantidadDenunciantes < CANTIDAD_MINIMA_DENUNCIAS) {
+                return res.redirect('/validador/publicaciones');
+            }
+
+            // La publicacion deja de aparecer en el Home, pero no se eliminade la base.
+            post.status = 'removed';
+
+            await post.save();
+
+            // Todas las denuncias pendientes pasan a ejecutadas.
+            await Report.update(
+                {
+                    estado: 'ejecutada'
+                },
+                {
+                    where: {
+                        tipo: 'imagen',
+                        referencia_id:
+                            postId,
+                        estado: 'pendiente'
+                    }
+                }
+            );
+
+            // si el usuario llego a 3 publicaciones removidas, se desactiva su cuenta.
+            const publicacionesEliminadas = await Post.count({
+                    where: {
+                        userId: post.userId,
+                        status: 'removed'
+                    }
+                });
+
+            if (publicacionesEliminadas >= 3) {
+
+                const autor =
+                    await User.findByPk(
+                        post.userId
+                    );
+
+                if (autor &&autor.activo) {
+                    autor.activo = false;
+                    await autor.save();
+                }
+            }
+
+            res.redirect('/validador/publicaciones');
+
+        } catch (error) {
+            console.error('Error al dar de baja la publicación:',error);
+            res.status(500).send('Error al dar de baja la publicación');
+        }
+    };
+
+export const postDesestimarDenunciasPublicacion = async (req, res) => {
+        try {
+            if (!esValidador(req, res)) {
+                return;
+            }
+
+            const postId = Number(req.body.postId);
+
+            if (!Number.isInteger(postId) || postId <= 0) {
+                return res.redirect('/validador/publicaciones');
+            }
+
+            const post = await Post.findByPk(postId);
+            if (!post || post.status !== 'active') {
+                return res.redirect('/validador/publicaciones');
+            }
+
+            const {cantidadDenunciantes} = await obtenerDenunciasValidasDePublicacion(postId);
+
+            if (cantidadDenunciantes < CANTIDAD_MINIMA_DENUNCIAS) {
+                return res.redirect('/validador/publicaciones');
+            }
+
+            await Report.update(
+                {
+                    estado: 'desestimada'
+                },
+                {
+                    where: {
+                        tipo: 'imagen',
+                        referencia_id:
+                            postId,
+                        estado: 'pendiente'
+                    }
+                }
+            );
+
+            res.redirect('/validador/publicaciones');
+
+        } catch (error) {
+            console.error('Error al desestimar las denuncias de la publicación:', error);
+            res.status(500).send('Error al desestimar las denuncias');
+        }
+    };
