@@ -1,0 +1,134 @@
+extends layout.pug
+
+block metadata
+  title Denuncias de comentarios - Fotaza
+
+block content
+  include navbar.pug
+
+  .container.my-5
+
+    .d-flex.flex-wrap.justify-content-between.align-items-center.mb-4
+      div
+        h2.fw-bold.text-white
+          i.bi.bi-chat-left-text.text-warning.me-2
+          | Denuncias de comentarios
+
+        p.text-white-50.mb-0
+          | Revisá los comentarios denunciados en tus publicaciones.
+
+      a.btn.btn-outline-warning(href="/home")
+        i.bi.bi-arrow-left.me-2
+        | Volver
+
+    if denunciasComentarios.length === 0
+
+      .alert.alert-success
+        i.bi.bi-check-circle.me-2
+        | No tenés denuncias pendientes sobre comentarios.
+
+    else
+
+      each caso in denunciasComentarios
+
+        .card.bg-dark.text-white.border-secondary.shadow-sm.mb-4
+          .card-body.p-4
+
+            .d-flex.flex-wrap.justify-content-between.align-items-start.gap-3.mb-3
+
+              div
+                h5.fw-bold.mb-1
+                  i.bi.bi-chat-left-quote.me-2.text-warning
+                  | Comentario denunciado
+
+                if caso.comentario.Post
+                  p.text-white-50.small.mb-0
+                    | Publicación: #{caso.comentario.Post.title}
+
+              span.badge.bg-danger
+                | Denuncia pendiente
+
+            .bg-secondary.bg-opacity-25.rounded.p-3.mb-3
+
+              p.text-white-50.small.mb-1
+                | Comentario:
+
+              p.mb-0.text-white
+                | "#{caso.comentario.content}"
+
+            .row.g-3
+
+              .col-12.col-md-6
+
+                .border.border-secondary.rounded.p-3.h-100
+
+                  p.text-white-50.small.mb-1
+                    i.bi.bi-person-fill.me-1
+                    | Denunciado por
+
+                  if caso.denuncia.denunciante
+                    a.text-warning.text-decoration-none(
+                      href=`/profile/${caso.denuncia.denunciante.username}`
+                    )
+                      | @#{caso.denuncia.denunciante.username}
+                  else
+                    span.text-white
+                      | Usuario desconocido
+
+                  if caso.denuncia.createdAt
+                    p.text-white-50.small.mb-0.mt-2
+                      i.bi.bi-calendar3.me-1
+                      | #{new Date(caso.denuncia.createdAt).toLocaleDateString()}
+
+              .col-12.col-md-6
+
+                .border.border-secondary.rounded.p-3.h-100
+
+                  p.text-white-50.small.mb-1
+                    i.bi.bi-flag-fill.me-1
+                    | Motivo
+
+                  p.text-white.mb-0
+                    | #{caso.denuncia.motivo}
+
+            if caso.denuncia.descripcion
+              .mt-3
+
+                p.text-white-50.small.mb-1
+                  i.bi.bi-card-text.me-1
+                  | Descripción de la denuncia
+
+                .bg-secondary.bg-opacity-25.rounded.p-3
+                  p.text-white.mb-0
+                    | #{caso.denuncia.descripcion}
+
+            .d-flex.justify-content-end.gap-2.mt-4
+
+              form(
+                action="/reportes/comentarios/desestimar"
+                method="POST"
+              )
+                input(
+                  type="hidden"
+                  name="denunciaId"
+                  value=caso.denuncia.id
+                )
+
+                button.btn.btn-outline-secondary(type="submit")
+                  i.bi.bi-x-circle.me-1
+                  | Desestimar
+
+              form(
+                action="/reportes/comentarios/eliminar"
+                method="POST"
+                onsubmit="return confirm('¿Seguro que querés eliminar este comentario?');"
+              )
+                input(
+                  type="hidden"
+                  name="comentarioId"
+                  value=caso.comentario.id
+                )
+
+                button.btn.btn-danger(type="submit")
+                  i.bi.bi-trash3.me-1
+                  | Eliminar comentario

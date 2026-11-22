@@ -1,5 +1,5 @@
 
-import { Report, User, Post, Image } from '../models/sync.js';
+import { Report, User, Post, Image, Comment } from '../models/sync.js';
 import { crearNotificacion } from './notificationController.js';
 
 const CANTIDAD_MINIMA_DENUNCIAS = 4;
@@ -156,6 +156,54 @@ export const postCrearReporte = async (req, res) => {
             }
         }
 
+        if (tipo === 'comentario') {
+            const comentarioId = Number(referencia_id);
+        
+            if (!Number.isInteger(comentarioId) || comentarioId <= 0) {
+                return res.redirect(backUrl);
+            }
+        
+            const comentario = await Comment.findByPk(comentarioId, {
+                include: [{
+                    model: Post,
+                    attributes: ['id', 'userId', 'status']
+                }]
+            });
+        
+            if (!comentario || !comentario.Post) {
+                return res.redirect(backUrl);
+            }
+        
+            // solo se pueden denunciar comentarios de publicaciones activas.
+            if (comentario.Post.status !== 'active') {
+                return res.redirect(backUrl);
+            }
+        
+            // El autor de la publicacion no puede denunciar un comentario propio.
+            if (comentario.userId === comentario.Post.userId) {
+                return res.redirect(backUrl);
+            }
+        
+            // El usuario que escribio el comentario tampoco puede denunciar su propio comentario.
+            if (comentario.userId === userId) {
+                return res.redirect(backUrl);
+            }
+        
+            // Evita denuncias pendientes duplicadas del mismo usuario
+            const denunciaExistente = await Report.findOne({
+                where: {
+                    tipo: 'comentario',
+                    referencia_id: comentarioId,
+                    userId,
+                    estado: 'pendiente'
+                }
+            });
+        
+            if (denunciaExistente) {
+                return res.redirect(backUrl);
+            }
+        }
+
         await Report.create({
             tipo,
             motivo,
@@ -195,6 +243,24 @@ export const postCrearReporte = async (req, res) => {
                         referenciaId: post.id
                     });
                 }
+            }
+        }
+
+        if (tipo === 'comentario') {
+            const comentario = await Comment.findByPk(Number(referencia_id), {
+                include: [{
+                    model: Post,
+                    attributes: ['id', 'userId', 'status']
+                }]
+            });
+        
+            if (comentario && comentario.Post) {
+                await crearNotificacion({
+                    receptorId: comentario.Post.userId,
+                    actorId: userId,
+                    tipo: 'denuncia_comentario',
+                    referenciaId: comentario.id
+                });
             }
         }
         
@@ -608,5 +674,208 @@ export const postDesestimarDenunciasPublicacion = async (req, res) => {
         } catch (error) {
             console.error('Error al desestimar las denuncias de la publicación:', error);
             res.status(500).send('Error al desestimar las denuncias');
+        }
+    };
+    export const getDenunciasComentarios = async (req, res) => {
+        try {
+            if (!req.session?.user) {
+                return res.redirect('/auth/login');
+            }
+    
+            const userId = req.session.user.id;
+    
+            const denuncias = await Report.findAll({
+                where: {
+                    tipo: 'comentario',
+                    estado: 'pendiente'
+                },
+                include: [{
+                    model: User,
+                    as: 'denunciante',
+                    attributes: [
+                        'id',
+                        'username',
+                        'firstName',
+                        'lastName'
+                    ]
+                }],
+                order: [['createdAt', 'DESC']]
+            });
+    
+            const denunciasComentarios = [];
+    
+            for (const denuncia of denuncias) {
+                const comentario = await Comment.findByPk(
+                    denuncia.referencia_id,
+                    {
+                        include: [
+                            {
+                                model: User,
+                                attributes: [
+                                    'id',
+                                    'username',
+                                    'firstName',
+                                    'lastName'
+                                ]
+                            },
+                            {
+                                model: Post,
+                                attributes: [
+                                    'id',
+                                    'title',
+                                    'userId',
+                                    'status'
+                                ]
+                            }
+                        ]
+                    }
+                );
+    
+                if (!comentario || !comentario.Post) {
+                    continue;
+                }
+    
+                // Solo el autor de la publicación puede
+                // gestionar las denuncias de sus comentarios.
+                if (comentario.Post.userId !== userId) {
+                    continue;
+                }
+    
+                if (comentario.Post.status !== 'active') {
+                    continue;
+                }
+    
+                denunciasComentarios.push({
+                    denuncia,
+                    comentario
+                });
+            }
+    
+            res.render('denunciasComentarios', {
+                user: req.session.user,
+                denunciasComentarios
+            });
+    
+        } catch (error) {
+            console.error('Error al cargar las denuncias de comentarios:', error);
+            res.status(500).send('Error al cargar las denuncias de comentarios');
+        }
+    };
+    
+    export const postEliminarComentario = async (req, res) => {
+        try {
+            if (!req.session?.user) {
+                return res.redirect('/auth/login');
+            }
+    
+            const comentarioId = Number(req.body.comentarioId);
+            const userId = req.session.user.id;
+    
+            if (!Number.isInteger(comentarioId) || comentarioId <= 0) {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            const comentario = await Comment.findByPk(
+                comentarioId,
+                {
+                    include: [{
+                        model: Post,
+                        attributes: ['id', 'userId', 'status']
+                    }]
+                }
+            );
+    
+            if (!comentario || !comentario.Post) {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            // Solo el autor de la publicación puede borrar
+            // comentarios denunciados de esa publicación.
+            if (comentario.Post.userId !== userId) {
+                return res.status(403).send('No tenés permiso para eliminar este comentario');
+            }
+    
+            if (comentario.Post.status !== 'active') {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            // Baja lógica gracias a paranoid: true en Comment.
+            await comentario.destroy();
+    
+            // Las denuncias pendientes sobre ese comentario
+            // pasan a ejecutadas.
+            await Report.update(
+                {
+                    estado: 'ejecutada'
+                },
+                {
+                    where: {
+                        tipo: 'comentario',
+                        referencia_id: comentarioId,
+                        estado: 'pendiente'
+                    }
+                }
+            );
+    
+            res.redirect('/reportes/comentarios');
+    
+        } catch (error) {
+            console.error('Error al eliminar el comentario denunciado:', error);
+            res.status(500).send('Error al eliminar el comentario');
+        }
+    };
+    export const postDesestimarDenunciaComentario = async (req, res) => {
+        try {
+            if (!req.session?.user) {
+                return res.redirect('/auth/login');
+            }
+    
+            const denunciaId = Number(req.body.denunciaId);
+            const userId = req.session.user.id;
+    
+            if (!Number.isInteger(denunciaId) || denunciaId <= 0) {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            const denuncia = await Report.findOne({
+                where: {
+                    id: denunciaId,
+                    tipo: 'comentario',
+                    estado: 'pendiente'
+                }
+            });
+    
+            if (!denuncia) {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            const comentario = await Comment.findByPk(
+                denuncia.referencia_id,
+                {
+                    include: [{
+                        model: Post,
+                        attributes: ['id', 'userId', 'status']
+                    }]
+                }
+            );
+    
+            if (!comentario || !comentario.Post) {
+                return res.redirect('/reportes/comentarios');
+            }
+    
+            // Solo el autor de la publicación puede desestimar
+            if (comentario.Post.userId !== userId) {
+                return res.status(403).send('No tenés permiso para desestimar esta denuncia');
+            }
+    
+            await denuncia.update({
+                estado: 'desestimada'
+            });
+    
+            res.redirect('/reportes/comentarios');
+    
+        } catch (error) {
+            console.error('Error al desestimar la denuncia del comentario:', error);
+            res.status(500).send('Error al desestimar la denuncia');
         }
     };

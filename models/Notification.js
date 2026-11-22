@@ -12,7 +12,7 @@ Notification.init(
         },
 
         tipo: {
-            type: DataTypes.ENUM('valoracion', 'comentario', 'seguimiento', 'compra', 'denuncia'),
+            type: DataTypes.ENUM('valoracion', 'comentario', 'seguimiento', 'compra', 'denuncia', 'denuncia_comentario'),
             allowNull: false
         },
         referenciaId: {

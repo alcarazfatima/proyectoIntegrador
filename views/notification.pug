@@ -19,46 +19,43 @@ block content
 
                   div
 
-                    //- Seguimiento
                     if noti.tipo === 'seguimiento'
                       span.fw-medium
                         i.bi.bi-person-plus-fill.text-primary.me-2
                         | @#{noti.actor.username} comenzó a seguirte.
 
-                    //- Comentario
                     else if noti.tipo === 'comentario'
                       span.fw-medium
                         i.bi.bi-chat-left-text-fill.text-success.me-2
                         | @#{noti.actor.username} comentó tu publicación.
 
-                    //- Valoración
                     else if noti.tipo === 'valoracion'
                       span.fw-medium
                         i.bi.bi-star-fill.text-warning.me-2
                         | @#{noti.actor.username} valoró tu fotografía.
 
-                    //- Compra
                     else if noti.tipo === 'compra'
                       span.fw-medium
                         i.bi.bi-bag-check-fill.text-info.me-2
                         a.text-decoration-none.text-dark.fw-bold(href=`/mensajes/${noti.actorId}`)
                           | A @#{noti.actor.username} le interesa adquirir tu imagen.
 
-                    //- Denuncia
                     else if noti.tipo === 'denuncia'
                       span.fw-medium
                         i.bi.bi-flag-fill.text-danger.me-2
                         | Tu publicación fue denunciada y quedó pendiente de revisión.
 
-                    //- Fecha
+                    else if noti.tipo === 'denuncia_comentario'
+                      span.fw-medium
+                        i.bi.bi-chat-left-text-fill.text-danger.me-2
+                        | Un comentario de tu publicación fue denunciado.
+
                     small.text-muted.d-block.mt-1
                       i.bi.bi-clock.me-1
                       | #{new Date(noti.createdAt).toLocaleDateString('es-AR')} - #{new Date(noti.createdAt).toLocaleTimeString('es-AR', {hour: '2-digit', minute:'2-digit'})}
 
-                  //- Acciones
                   .d-flex.align-items-center.gap-2
 
-                    //- Ir al chat cuando es una compra
                     if noti.tipo === 'compra'
                       a.btn.btn-sm.btn-primary.rounded-pill(
                         href=`/mensajes/${noti.actorId}`
@@ -67,7 +64,6 @@ block content
                         i.bi.bi-chat-dots-fill.me-1
                         | Ir al chat
 
-                    //- Ir a la publicación denunciada
                     if noti.tipo === 'denuncia' && noti.referenciaId
                       a.btn.btn-sm.btn-outline-danger.rounded-pill(
                         href=`/home#post-${noti.referenciaId}`
@@ -76,7 +72,14 @@ block content
                         i.bi.bi-eye-fill.me-1
                         | Ver publicación
 
-                    //- Marcar como leída
+                    if noti.tipo === 'denuncia_comentario'
+                      a.btn.btn-sm.btn-outline-danger.rounded-pill(
+                        href="/reportes/comentarios"
+                        title="Revisar comentario denunciado"
+                      )
+                        i.bi.bi-eye-fill.me-1
+                        | Revisar denuncia
+
                     if !noti.leida
                       form(
                         action=`/notifications/${noti.id}/leer`
