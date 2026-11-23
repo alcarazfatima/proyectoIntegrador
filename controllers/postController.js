@@ -108,29 +108,76 @@ export const getHome = async (req, res) => {
 
         const posts = postsInstances.map(instancia => {
             const p = instancia.get({ plain: true });
-
+        
             p.meInteresa = postInteresadosIds.includes(p.id);
-
+        
             if (p.Images && p.Images.length > 0) {
                 p.Images.forEach(img => {
-                    // Calculamos el promedio manualmente recorriendo el array de Ratings que nos trajo Sequelize
+        
                     if (img.Ratings && img.Ratings.length > 0) {
                         const suma = img.Ratings.reduce((acc, r) => acc + r.score, 0);
-                        img.promedioVotos = Math.round(suma / img.Ratings.length);
+        
+                        img.promedioVotos = Math.round(
+                            suma / img.Ratings.length
+                        );
+        
                         img.cantidadVotos = img.Ratings.length;
                     } else {
-                        img.promedioVotos = 0; // Si no tiene votos, arranca en cero
+                        img.promedioVotos = 0;
                         img.cantidadVotos = 0;
                     }
-
-                    // Convertimos el binario a Base64 para Pug
+        
                     if (img.data) {
-                        img.srcBase64 = `data:image/${img.extension};base64,${img.data.toString('base64')}`;
+                        img.srcBase64 =
+                            `data:image/${img.extension};base64,${img.data.toString('base64')}`;
                     }
                 });
             }
+        
+            // Una publicación se considera destacada si al menos una
+            // de sus imágenes tiene una buena valoración y una
+            // cantidad considerable de votos.
+            p.esDestacada = p.Images?.some(img =>
+                img.promedioVotos >= 4 &&
+                img.cantidadVotos >= 3
+            ) || false;
+        
             return p;
         });
+        
+        // Aplicamos la prioridad de valoraciones únicamente al feed Explorar.
+        // El feed "Siguiendo" conserva su comportamiento actual.
+        if (currentFeed === 'explorar') {
+        
+            const destacadas = posts.filter(post => post.esDestacada);
+            const normales = posts.filter(post => !post.esDestacada);
+        
+            const postsBalanceados = [];
+        
+            let indiceDestacadas = 0;
+            let indiceNormales = 0;
+        
+            // Patrón: 2 destacadas + 1 normal.
+            // Así las publicaciones bien valoradas tienen preferencia,
+            // pero no monopolizan el Home.
+            while (
+                indiceDestacadas < destacadas.length ||
+                indiceNormales < normales.length
+            ) {
+        
+                for (let i = 0; i < 2 && indiceDestacadas < destacadas.length; i++) {
+                    postsBalanceados.push(destacadas[indiceDestacadas]);
+                    indiceDestacadas++;
+                }
+        
+                if (indiceNormales < normales.length) {
+                    postsBalanceados.push(normales[indiceNormales]);
+                    indiceNormales++;
+                }
+            }
+        
+            posts.splice(0, posts.length, ...postsBalanceados);
+        }
 
         res.render('home', {
             posts: posts || [],

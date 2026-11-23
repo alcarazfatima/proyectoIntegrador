@@ -19,6 +19,9 @@ export const postMeInteresa = async (req, res) => {
         if (!publicacion) {
             return alertaYVolver(res, req, 404, 'Publicación no encontrada')
         }
+        if (!publicacion || publicacion.status !== 'active') {
+            return alertaYVolver(res, req, 404,'La publicación no está disponible');
+        }
 
         const sellerId = publicacion.userId;
 

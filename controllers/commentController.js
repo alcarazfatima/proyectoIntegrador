@@ -1,5 +1,6 @@
 import { Comment, Post } from "../models/sync.js";
 import { crearNotificacion } from "./notificationController.js";
+import { alertaYVolver } from "../utils/alerta.js";
 
 export const postCrearComentario = async (req, res) => {
 
@@ -23,6 +24,10 @@ export const postCrearComentario = async (req, res) => {
 
         if (!publicacion.allowComments) {
             return res.redirect(req.get('referer') || '/home');
+        }
+
+        if (!publicacion || publicacion.status !== 'active') {
+            return res.status(404).send('Publicación no encontrada');
         }
 
         const nuevoComentario = await Comment.create({

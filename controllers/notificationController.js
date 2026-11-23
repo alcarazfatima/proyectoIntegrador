@@ -3,7 +3,7 @@ import { Notification, User } from '../models/sync.js';
 export const getNotification = async (req, res) => {
     try {
         if (!req.session || !req.session.user) {
-            return res.redirect('auth/login');
+            return res.redirect('/auth/login');
         }
 
         const userId = req.session.user.id;
@@ -31,18 +31,28 @@ export const getNotification = async (req, res) => {
 
 export const postMarcarLeida = async (req, res) => {
     try {
+        if (!req.session || !req.session.user) {
+            return res.redirect('/auth/login');
+        }
+
         const { id } = req.params;
+        const userId = req.session.user.id;
+
         await Notification.update(
             { leida: true },
-            { where: { id: id } }
-
+            {
+                where: {
+                    id: id,
+                    receptorId: userId
+                }
+            }
         );
 
         res.redirect('/notifications');
 
     } catch (error) {
-        console.error('Error al marcar notificaion como leida', error);
-        res.status(500).send('Error en el serividor' + error.message);
+        console.error('Error al marcar notificación como leída', error);
+        res.status(500).send('Error en el servidor' + error.message);
     }
 };
 

@@ -18,6 +18,9 @@ export const postValorar = async (req, res) => {
         if (foto && foto.Post && parseInt(userId) === parseInt(foto.Post.userId)) {
             return alertaYVolver(res, req, 403, "No podes valorar tu propia imagen")
         }
+        if (!foto || !foto.Post || foto.Post.status !== 'active') {
+            return alertaYVolver(res, req, 404, 'La publicación no está disponible');
+        }
 
         const [valoracion, created] = await Rating.findOrCreate({
             where: { userId, imageId },
