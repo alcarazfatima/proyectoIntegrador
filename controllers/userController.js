@@ -125,6 +125,16 @@ export const postSeguirUsuario = async (req, res) => {
         const followerId = req.session.user.id;
         const { followingId } = req.body;
 
+        const usuarioSeguido = await User.findByPk(followingId);
+
+        if (!usuarioSeguido || !usuarioSeguido.activo) {
+            return alertaYVolver(res, req, 404, 'El usuario no está disponible');
+        }
+
+        if (parseInt(followerId) === parseInt(followingId)) {
+            return alertaYVolver(res, req, 400, 'No podés seguirte a vos mismo');
+        }
+
         const [follow, created] = await Follow.findOrCreate({
             where: {
                 followerId: followerId,
