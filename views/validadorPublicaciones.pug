@@ -22,9 +22,7 @@ block content
           i.bi.bi-person-fill.me-2
           | Moderación de perfiles
 
-        a.btn.btn-outline-warning(href="/home")
-          i.bi.bi-arrow-left.me-2
-          | Volver
+        a.btn.btn-secondary(href="/validador/publicaciones") Volver
 
     if publicacionesDenunciadas.length === 0
 
@@ -71,13 +69,6 @@ block content
 
                     span.badge.bg-danger
                       | #{caso.cantidadDenuncias} denunciantes diferentes
-
-                  a.btn.btn-sm.btn-outline-warning(
-                    href=`/profile/${caso.post.User.username}`
-                    target="_blank"
-                  )
-                    i.bi.bi-person.me-1
-                    | Ver perfil
 
                 if caso.post.description
                   p.text-white-50.mt-3.mb-3

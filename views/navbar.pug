@@ -1,46 +1,21 @@
 nav.navbar.navbar-dark.bg-dark.sticky-top.shadow-sm
   .container
-    a.navbar-brand.d-flex.align-items-center(href="/home") 
-      i.bi.bi-camera.me-2.text-white 
-      span.fw-bold Fotaza
-    
+    if user && user.rol === 'validador'
+      a.navbar-brand.d-flex.align-items-center(href="/validador/publicaciones")
+        i.bi.bi-camera.me-2.text-white
+        span.fw-bold Fotaza
+        span.badge.bg-info.text-dark.ms-2 Validador
+
+    else
+      a.navbar-brand.d-flex.align-items-center(href="/home")
+        i.bi.bi-camera.me-2.text-white
+        span.fw-bold Fotaza
+
     if user
-      .d-flex.align-items-center.gap-2
 
-        //- LUPITA PARA USUARIO REGISTRADO
-        a.btn.btn-outline-warning.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2(
-          href="/search"
-          title="Buscar publicaciones"
-          style="width: 42px; height: 42px;"
-        )
-          i.bi.bi-search.fs-5
+      if user.rol === 'validador'
 
-        //- CAMPANA CON CONTADOR DE NO LEIDAS
-        a.btn.btn-outline-warning.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2.position-relative(
-          href="/notifications"
-          title="Notificaciones"
-          style="width: 42px; height: 42px;"
-        )
-          i.bi.bi-bell-fill.fs-5
-
-          if notiNoLeida && notiNoLeida > 0
-            span.position-absolute.top-0.start-100.translate-middle.badge.rounded-pill.bg-danger(
-              style="font-size: 0.65rem;"
-            )
-              | #{notiNoLeida > 99 ? '99+' : notiNoLeida}
-
-              span.visually-hidden
-                | Notificaciones no leídas
-
-        //- MODERACION
-        if user.rol === 'validador'
-
-          a.btn.btn-outline-info.fw-semibold.d-flex.align-items-center.px-3.py-2(
-            href="/validador/perfiles"
-            title="Moderación de perfiles"
-          )
-            i.bi.bi-person-check-fill.me-2
-            | Perfiles
+        .d-flex.align-items-center.gap-2
 
           a.btn.btn-outline-info.fw-semibold.d-flex.align-items-center.px-3.py-2(
             href="/validador/publicaciones"
@@ -49,33 +24,73 @@ nav.navbar.navbar-dark.bg-dark.sticky-top.shadow-sm
             i.bi.bi-shield-check.me-2
             | Publicaciones
 
-        //- MI PERFIL
-        a.btn.btn-outline-warning.fw-semibold.d-flex.align-items-center.px-3.py-2(
-          href=`/profile/${user.username}`
-        )
-          i.bi.bi-person-circle.me-2
-          | Mi Perfil
+          a.btn.btn-outline-info.fw-semibold.d-flex.align-items-center.px-3.py-2(
+            href="/validador/perfiles"
+            title="Moderación de perfiles"
+          )
+            i.bi.bi-person-check-fill.me-2
+            | Perfiles
 
-        //- CREAR PUBLICACIÓN
-        a.btn.btn-outline-warning.fw-semibold.d-flex.align-items-center.px-3.py-2(
-          href="/newPost"
-        )
-          i.bi.bi-plus-circle.me-2
-          | Crear Publicación
+          a.btn.btn-outline-danger.fw-semibold.d-flex.align-items-center.px-3.py-2(
+            href="/auth/logout"
+          )
+            i.bi.bi-box-arrow-right.me-2
+            | Salir
 
-        //- SALIR
-        a.btn.btn-outline-danger.fw-semibold.d-flex.align-items-center.px-3.py-2(
-          href="/auth/logout"
-        )
-          i.bi.bi-box-arrow-right.me-2
-          | Salir
+      else
+
+        .d-flex.align-items-center.gap-2
+
+          //- BUSCAR
+          a.btn.btn-outline-warning.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2(
+            href="/search"
+            title="Buscar publicaciones"
+            style="width: 42px; height: 42px;"
+          )
+            i.bi.bi-search.fs-5
+
+          //- NOTIFICACIONES
+          a.btn.btn-outline-warning.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2.position-relative(
+            href="/notifications"
+            title="Notificaciones"
+            style="width: 42px; height: 42px;"
+          )
+            i.bi.bi-bell-fill.fs-5
+
+            if notiNoLeida && notiNoLeida > 0
+              span.position-absolute.top-0.start-100.translate-middle.badge.rounded-pill.bg-danger(
+                style="font-size: 0.65rem;"
+              )
+                | #{notiNoLeida > 99 ? '99+' : notiNoLeida}
+
+                span.visually-hidden
+                  | Notificaciones no leídas
+
+          //- PERFIL
+          a.btn.btn-outline-warning.fw-semibold.d-flex.align-items-center.px-3.py-2(
+            href=`/profile/${user.username}`
+          )
+            i.bi.bi-person-circle.me-2
+            | Mi Perfil
+
+          //- CREAR PUBLICACIÓN
+          a.btn.btn-outline-warning.fw-semibold.d-flex.align-items-center.px-3.py-2(
+            href="/newPost"
+          )
+            i.bi.bi-plus-circle.me-2
+            | Crear Publicación
+
+          //- SALIR
+          a.btn.btn-outline-danger.fw-semibold.d-flex.align-items-center.px-3.py-2(
+            href="/auth/logout"
+          )
+            i.bi.bi-box-arrow-right.me-2
+            | Salir
 
     else
 
-      //- BOTONES PARA INVITADO
       .d-flex.align-items-center.gap-2
 
-        //- LUPITA PARA INVITADO
         a.btn.btn-outline-light.fw-semibold.d-inline-flex.align-items-center.justify-content-center.px-0.py-2(
           href="/search"
           title="Buscar publicaciones"

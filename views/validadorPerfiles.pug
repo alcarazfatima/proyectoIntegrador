@@ -16,9 +16,7 @@ block content
                 p.text-white-50.mb-0
                     | Perfiles con 4 o más denuncias pendientes de personas diferentes.
 
-            a.btn.btn-outline-warning(href="/home")
-                i.bi.bi-arrow-left.me-2
-                | Volver
+            a.btn.btn-secondary(href="/validador/publicaciones") Volver
 
         if perfilesDenunciados.length === 0
             .alert.alert-success
@@ -37,12 +35,6 @@ block content
                                 span.badge.bg-danger
                                     | #{caso.cantidadDenuncias} denunciantes diferentes
 
-                            a.btn.btn-sm.btn-outline-warning(
-                                href=`/profile/${caso.perfil.username}`
-                                target="_blank"
-                            )
-                                i.bi.bi-person.me-1
-                                | Ver perfil
 
                         hr.border-secondary
 

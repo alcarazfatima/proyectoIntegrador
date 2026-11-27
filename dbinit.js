@@ -17,7 +17,7 @@ async function inicializarBaseDeDatos() {
             password: 'fatima',
             username: 'FatuAlcaraz',
             birthDate: '2000-01-01',
-            rol: 'validador'
+            rol: 'usuario'
         });
 
         const user2 = await User.create({
@@ -28,6 +28,16 @@ async function inicializarBaseDeDatos() {
             username: 'TnchoMachado',
             birthDate: '2000-01-10',
             rol: 'usuario'
+        });
+
+        const validador = await User.create({
+            firstName: 'Validador',
+            lastName: 'Fotaza',
+            email: 'validador@fotaza.com',
+            password: 'validador',
+            username: 'ValidadorFotaza',
+            birthDate: '2000-01-01',
+            rol: 'validador'
         });
 
         console.log("Usuarios de prueba creados");
